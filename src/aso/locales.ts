@@ -1,6 +1,6 @@
 /**
  * Localizations the App Store searches in each storefront (Apple's "App Store localizations" table). The first is
- * the storefront default; every other one is indexed there too, which means another 30 + 30 characters + 100 bytes of
+ * the storefront default; every other one is indexed there too, which means another 30 + 30 + 100 characters of
  * search space. Apple does not combine words across different localizations of the same storefront.
  */
 

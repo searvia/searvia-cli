@@ -29,8 +29,8 @@ fastlane/metadata/android/<locale>/     Play: title, short_description, full_des
 fastlane/screenshots/<locale>/*.png     App Store screenshots (display type from pixel size)
 ```
 
-Limits: App Store name/subtitle 30 characters, keywords 100 **bytes** (comma separated, no spaces, accented letters
-2 bytes, CJK 3 bytes), promotional text 170, description and What's New 4000. Play title 30, short description 80,
+Limits: App Store name/subtitle 30 characters, keywords 100 characters per localization (comma separated, no spaces; accented
+and non-Latin letters count as one), promotional text 170, description and What's New 4000. Play title 30, short description 80,
 full description 4000, release notes 500.
 
 ## Typical tasks

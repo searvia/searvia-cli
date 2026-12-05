@@ -125,7 +125,7 @@ Most store commands accept `--platform ios|android|all` (default: every configur
 
 Same rules as Searvia's metadata audit, ported to run offline:
 
-- **App Store:** keyword field in **UTF-8 bytes** (100; Turkish ç/ş/ğ/ı/ö/ü = 2 bytes, Chinese/Japanese/Korean = 3),
+- **App Store:** keyword field **100 characters** per localization (accented and non-Latin letters count as one),
   title and subtitle 30 characters, the **160-character indexed pool** (title + subtitle + keywords), zero repetition
   across title/subtitle/keyword field and inside the field, filler words per language (Spanish *para* is filler,
   Turkish *para* is not), singular/plural twins, other companies' brands (`ios.avoid`), category and platform words,
@@ -137,7 +137,7 @@ Same rules as Searvia's metadata audit, ported to run offline:
   opening 300 characters.
 - **Score:** 100 − 12 per error − 5 per warning (per affected word, up to three).
 - **`--fix`:** drops words already in the title/subtitle, filler, category and brand words, repeats and plural
-  twins, then packs the remaining words (your `--keywords` first) into 100 bytes.
+  twins, then packs the remaining words (your `--keywords` first) into 100 characters.
 
 ### Workflows
 

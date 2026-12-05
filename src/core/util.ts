@@ -7,14 +7,9 @@ export const timing = {
   now: (): number => Date.now(),
 };
 
-/** Unicode code points (what Apple and Google call "characters"). */
+/** Unicode code points (what Apple and Google call "characters"; every store text limit is counted this way). */
 export function chars(text: string | null | undefined): number {
   return [...(text ?? '')].length;
-}
-
-/** UTF-8 bytes (the App Store keyword field limit is 100 bytes). */
-export function bytes(text: string | null | undefined): number {
-  return Buffer.byteLength(text ?? '', 'utf8');
 }
 
 export function md5(data: Buffer | string): string {

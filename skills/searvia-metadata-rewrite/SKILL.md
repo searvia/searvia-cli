@@ -26,7 +26,7 @@ Show old vs new side by side with character counts, explain every keyword added 
 ## With the searvia CLI
 
 - after the user approves the text, write it into `fastlane/metadata/<locale>/` (name.txt, subtitle.txt, keywords.txt) and run `searvia audit --json`; fix every error, then `searvia push` (show the diff) and `searvia push --yes` only after approval.
-- Keyword field rules: 100 bytes, comma separated, no spaces, no word repeated from the title or subtitle, singular only. `searvia audit --fix` repacks it.
+- Keyword field rules: 100 characters per localization (accented and non-Latin letters count as one), comma separated, no spaces, no word repeated from the title or subtitle, singular only. `searvia audit --fix` repacks it.
 
 ## Tools
 

@@ -1,7 +1,7 @@
 import { changed, type FieldChange, normalise } from '../core/diff.js';
 import { CliError } from '../core/errors.js';
 import type { Output } from '../core/output.js';
-import { bytes, chars } from '../core/util.js';
+import { chars } from '../core/util.js';
 import { APPLE_FIELD_NAMES, APPLE_FIELDS, type AppleField, type AppleLocaleFields } from '../metadata/apple.js';
 import { type AppRef, consoleUrl, editableInfo, editableVersion, listAppInfos, listVersions, liveVersion, versionState } from './app.js';
 import { type AppStoreConnect, type Resource, ref } from './client.js';
@@ -70,8 +70,8 @@ export function checkLimits(locales: Record<string, AppleLocaleFields>): LimitIs
       const value = fields[field];
       const limit = (APPLE_FIELDS[field] as { limit?: number }).limit;
       if (value === undefined || !limit) continue;
-      const size = field === 'keywords' ? bytes(value) : chars(value);
-      if (size > limit) issues.push({ locale, field, message: `${locale} ${field} is ${size}/${limit} ${field === 'keywords' ? 'bytes' : 'characters'}.` });
+      const size = chars(value);
+      if (size > limit) issues.push({ locale, field, message: `${locale} ${field} is ${size}/${limit} characters.` });
     }
     if (fields.name !== undefined && normalise(fields.name) === null) issues.push({ locale, field: 'name', message: `${locale} name.txt is empty; the App Store needs a name.` });
   }

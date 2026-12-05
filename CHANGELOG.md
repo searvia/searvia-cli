@@ -5,6 +5,19 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-05
+
+### Fixed
+
+- The App Store keyword field is measured in characters, not UTF-8 bytes. Apple's limit is 100 characters per
+  localization and accented or non-Latin letters count as one, so `audit`, `audit --fix` and the `push` limit check no
+  longer reject a valid Turkish, Japanese, Korean or Thai field, and `--fix` now fills the whole field in those
+  languages.
+
+### Changed
+
+- Library: the result of `pack()` reports the field size as `length` (was `bytes`).
+
 ## [0.4.0] - 2026-11-05
 
 ### Added

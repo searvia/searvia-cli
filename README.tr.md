@@ -52,7 +52,7 @@ ortam değişkenleri her ikisini de ezer.
 | `doctor` | Yapılandırmayı, klasörleri ve anahtarları salt okunur denetler. |
 | `pull` | Tüm dillerin tüm metinlerini (ad, alt başlık, anahtar kelimeler, açıklama, tanıtım metni, yenilikler, adresler; Play başlık, kısa/uzun açıklama, sürüm notları) indirir. |
 | `push` | Alan alan fark; `--yes` ile yazar. Eksik dil için `--create-locales`, düzenlenebilir sürüm yoksa `--create-version x.y.z`. |
-| `audit` | Çevrimdışı ASO denetimi (0–100). `--fix` anahtar kelime alanını 100 bayta yeniden paketler; `--min-score` CI'da çıkış kodu 3 verir. |
+| `audit` | Çevrimdışı ASO denetimi (0–100). `--fix` anahtar kelime alanını 100 karaktere yeniden paketler; `--min-score` CI'da çıkış kodu 3 verir. |
 | `screenshots upload\|download\|clear` | App Store ekran görüntüsü setleri (boyut doğrulama, rezervasyon → parça yükleme → MD5 onayı) ve Play görselleri. |
 | `build upload` | iOS: App Store Connect build upload API (Xcode gerekmez) ya da `--altool`. Android: kesintiye dayanıklı AAB yükleme ve kanal. |
 | `release` | Uçtan uca yayın: sürüm → metin → görseller → derleme → ihracat uyumu → inceleme bilgisi → yaş derecesi → yayın türü → kademeli yayın → incelemeye gönderme; Play'de tek düzenlemede liste → görsel → paket → kanal (% yayın) → onay. |
@@ -65,8 +65,8 @@ ortam değişkenleri her ikisini de ezer.
 
 ## ASO denetimi
 
-- **App Store:** anahtar kelime alanı **UTF-8 bayt** ile ölçülür (100; Türkçe ç/ş/ğ/ı/ö/ü 2, Çince/Japonca/Korece 3
-  bayt), başlık ve alt başlık 30 karakter, **160 karakterlik dizin havuzu**, alanlar arası ve alan içi tekrar, dile göre
+- **App Store:** anahtar kelime alanı dil başına **100 karakter** (aksanlı ve Latin dışı harfler de tek karakter sayılır),
+  başlık ve alt başlık 30 karakter, **160 karakterlik dizin havuzu**, alanlar arası ve alan içi tekrar, dile göre
   dolgu kelimeleri (İspanyolca *para* dolgu, Türkçe *para* değil), tekil/çoğul ikizleri, başka markalar, kategori
   kelimeleri, virgül biçimi ve **aynı ülkede dizine giren diller arası çakışma** (Türkiye hem `tr` hem `en-GB`'yi
   dizine alır).

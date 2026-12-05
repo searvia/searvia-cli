@@ -1,30 +1,44 @@
 import { describe, expect, it } from 'vitest';
+import { checkLimits } from '../src/apple/listing.js';
 import { analyze } from '../src/aso/density.js';
 import { items, pack, review } from '../src/aso/rules.js';
 import { words } from '../src/aso/words.js';
-import { bytes } from '../src/core/util.js';
+import { chars } from '../src/core/util.js';
 
 const rule = (result: ReturnType<typeof review>, name: string) => result.issues.filter((issue) => issue.rule === name);
 
-describe('keyword field bytes', () => {
-  it('counts Turkish letters as 2 bytes and CJK as 3', () => {
-    expect(bytes('ç')).toBe(2);
-    expect(bytes('ğış')).toBe(6);
-    expect(bytes('家計簿')).toBe(9);
-    expect(bytes('가계부')).toBe(9);
+describe('keyword field characters', () => {
+  const turkish = 'gider,harcama,bütçe,tasarruf,cüzdan,ödeme,fatura,gelir,kazanım,borç,kredi,hesap,masraf,para,kasa';
+
+  it('accepts a Turkish field of 96 characters that is 102 bytes', () => {
+    expect(chars(turkish)).toBe(96);
+    expect(Buffer.byteLength(turkish, 'utf8')).toBe(102);
+    const result = review({ title: 'Cebbin', subtitle: 'Kişisel finans', keywords: turkish }, { language: 'tr' });
+    expect(rule(result, 'budget').some((issue) => issue.kind === 'error')).toBe(false);
+    expect(rule(result, 'keywords').map((issue) => issue.message)).toContain('The keyword field is full (96/100 characters).');
+    expect(checkLimits({ tr: { keywords: turkish } })).toEqual([]);
   });
 
-  it('flags a Turkish keyword field over 100 bytes even when under 100 characters', () => {
-    const keywords = 'gider,harcama,bütçe,tasarruf,cüzdan,ödeme,fatura,gelir,birikim,borç,kredi,döviz,çizelge,öğün';
-    expect([...keywords].length).toBeLessThanOrEqual(100);
-    expect(bytes(keywords)).toBeGreaterThan(100);
+  it('flags 101 characters', () => {
+    const keywords = `${turkish},öğün`;
+    expect(chars(keywords)).toBe(101);
     const result = review({ title: 'Cebbin', subtitle: 'Kişisel finans', keywords }, { language: 'tr' });
-    expect(rule(result, 'budget').some((issue) => issue.kind === 'error' && issue.message.includes('/100 bytes'))).toBe(true);
+    expect(
+      rule(result, 'budget')
+        .filter((issue) => issue.kind === 'error')
+        .map((issue) => issue.message),
+    ).toEqual(['The keyword field is 101/100 characters.']);
+    expect(checkLimits({ tr: { keywords } }).map((issue) => issue.message)).toEqual(['tr keywords is 101/100 characters.']);
   });
 
-  it('measures the 160 pool as characters + keyword bytes', () => {
+  it('counts Chinese, Japanese and Korean letters as one character each', () => {
     const result = review({ title: 'Kakeibo', subtitle: 'Budget', keywords: '家計簿,節約' }, { language: 'ja' });
-    expect(result.used).toBe(7 + 6 + bytes('家計簿,節約'));
+    expect(result.used).toBe(7 + 6 + 6);
+    expect(rule(result, 'keywords').map((issue) => issue.message)).toContain('The keyword field has 94 unused characters.');
+
+    const full = Array.from({ length: 25 }, () => '가계부').join(',');
+    expect(chars(full)).toBe(99);
+    expect(rule(review({ title: 'Budget', subtitle: 'Money', keywords: full }, { language: 'ko' }), 'budget').some((issue) => issue.kind === 'error')).toBe(false);
   });
 });
 
@@ -90,7 +104,7 @@ describe('review', () => {
 });
 
 describe('pack', () => {
-  it('drops wasted words and packs to ≤ 100 bytes in order', () => {
+  it('drops wasted words and packs to ≤ 100 characters in order', () => {
     const result = pack(
       { title: 'Budget Planner', subtitle: 'Expense tracker', keywords: 'budget, money,app,the,expenses,savings saving,money' },
       {
@@ -101,8 +115,8 @@ describe('pack', () => {
     expect(result.dropped).toEqual(expect.arrayContaining(['budget', 'app', 'the', 'expenses']));
     expect(result.keywords.split(',').slice(0, 2)).toEqual(['money', 'saving']);
     expect(result.keywords).not.toMatch(/savings/);
-    expect(result.bytes).toBe(bytes(result.keywords));
-    expect(result.bytes).toBeLessThanOrEqual(100);
+    expect(result.length).toBe(chars(result.keywords));
+    expect(result.length).toBeLessThanOrEqual(100);
     expect(result.keywords).not.toContain(' ');
   });
 
@@ -113,11 +127,14 @@ describe('pack', () => {
     expect(result.added).toEqual(['予算']);
   });
 
-  it('counts Turkish multibyte words when packing', () => {
+  it('packs accented words by character, filling the field past 100 bytes', () => {
     const many = Array.from({ length: 30 }, (_, index) => `ödeme${index}`);
     const result = pack({ title: 'Cebbin', subtitle: 'Gider', keywords: '' }, { tail: many, language: 'tr' });
-    expect(bytes(result.keywords)).toBeLessThanOrEqual(100);
-    expect(result.notes.some((note) => note.includes('did not fit'))).toBe(true);
+    expect(result.length).toBe(chars(result.keywords));
+    expect(result.length).toBeLessThanOrEqual(100);
+    expect(result.length).toBeGreaterThan(92);
+    expect(Buffer.byteLength(result.keywords, 'utf8')).toBeGreaterThan(100);
+    expect(result.notes.some((note) => note.includes('lower-ranked words did not fit in 100 characters.'))).toBe(true);
   });
 });
 

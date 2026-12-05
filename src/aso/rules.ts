@@ -1,11 +1,10 @@
-import { bytes, chars, unique } from '../core/util.js';
+import { chars, unique } from '../core/util.js';
 import { localeName } from './locales.js';
 import { unspaced, words } from './words.js';
 
 /**
  * App Store metadata rules (offline, no model). Apple indexes the title (30 characters), subtitle (30 characters) and
- * the keyword field (100 BYTES: accented letters such as Turkish ç/ş/ğ/ı/ö/ü count 2, Chinese/Japanese/Korean 3) as
- * one pool.
+ * the keyword field (100 characters; accented and non-Latin letters count as one, like any other letter) as one pool.
  *
  * `review` scores one localization (0–100; an error costs 12 points, a warning 5, per word up to three): pool usage,
  * zero repetition across fields, no filler words or singular/plural twins, no other brands or category words, the
@@ -96,11 +95,6 @@ export function filler(language?: string | null): string[] {
   return [...(FILLER['*'] as string[]), ...(FILLER[code] ?? (FILLER.en as string[]))];
 }
 
-/** Field length: the keyword field in bytes, everything else in characters. */
-export function fieldLength(field: string, value: string | null | undefined): number {
-  return field === 'keywords' ? bytes(value) : chars(value);
-}
-
 /** Keyword field items (comma separated, trimmed, lowercase, empties dropped). */
 export function items(keywords: string | null | undefined): string[] {
   return (keywords ?? '')
@@ -141,8 +135,8 @@ export function review(fields: AppleFields, options: ReviewOptions = {}): Review
   const quote = (list: string[]) => `“${list.join(', ')}”`;
 
   // 1. Limits and the 160-character pool.
-  const keywordBytes = bytes(keywords);
-  const used = chars(title) + chars(subtitle) + keywordBytes;
+  const keywordLength = chars(keywords);
+  const used = chars(title) + chars(subtitle) + keywordLength;
 
   for (const [text, label] of [
     [title, 'Title'],
@@ -151,16 +145,16 @@ export function review(fields: AppleFields, options: ReviewOptions = {}): Review
     if (chars(text) > 30) add('error', 'budget', `${label} is ${chars(text)}/30 characters.`);
   }
 
-  if (keywordBytes > 100) {
-    add('error', 'budget', `The keyword field is ${keywordBytes}/100 bytes. Accented letters count 2 bytes, Chinese, Japanese and Korean characters 3.`);
+  if (keywordLength > 100) {
+    add('error', 'budget', `The keyword field is ${keywordLength}/100 characters.`);
   }
 
   if (used < 140) add('warning', 'budget', `Only ${used} of the 160 indexed characters are used; every unused character is a lost ranking chance.`);
   else add('good', 'budget', `${Math.min(used, BUDGET)}/160 indexed characters used.`);
 
-  if (keywordBytes >= 95 && keywordBytes <= 100) add('good', 'keywords', `The keyword field is full (${keywordBytes}/100 bytes).`);
-  else if (keywordItems.length === 0) add('warning', 'keywords', 'The keyword field is empty: 100 bytes of search space unused.');
-  else if (keywordBytes < 90) add('warning', 'keywords', `The keyword field has ${100 - keywordBytes} unused bytes.`);
+  if (keywordLength >= 95 && keywordLength <= 100) add('good', 'keywords', `The keyword field is full (${keywordLength}/100 characters).`);
+  else if (keywordItems.length === 0) add('warning', 'keywords', 'The keyword field is empty: 100 characters of search space unused.');
+  else if (keywordLength < 90) add('warning', 'keywords', `The keyword field has ${100 - keywordLength} unused characters.`);
 
   // 2. Zero repetition: every word lives in one field.
   const titleSet = unique(titleWords);
@@ -204,11 +198,11 @@ export function review(fields: AppleFields, options: ReviewOptions = {}): Review
   if (category.length) add('warning', 'category', `${quote(category)} are category or platform words Apple already indexes; they waste the keyword field.`, category);
 
   // 4. Keyword field format.
-  if (keywords.includes(', ') || keywords.includes(' ,')) add('error', 'format', 'Spaces next to commas waste bytes: write “a,b”, not “a, b”.');
+  if (keywords.includes(', ') || keywords.includes(' ,')) add('error', 'format', 'Spaces next to commas waste characters: write “a,b”, not “a, b”.');
 
   const phrases = keywordItems.filter((item) => item.includes(' '));
   if (phrases.length) {
-    add('warning', 'format', `${quote(phrases)} are phrases; Apple combines single words across fields, so split them and spend the saved bytes on new words.`, phrases);
+    add('warning', 'format', `${quote(phrases)} are phrases; Apple combines single words across fields, so split them and spend the saved characters on new words.`, phrases);
   }
 
   const trimmed = keywords.trim();
@@ -240,7 +234,8 @@ export function review(fields: AppleFields, options: ReviewOptions = {}): Review
 
 export interface Packed {
   keywords: string;
-  bytes: number;
+  /** Characters in the packed keyword field (at most 100). */
+  length: number;
   dropped: string[];
   added: string[];
   notes: string[];
@@ -249,7 +244,7 @@ export interface Packed {
 /**
  * Repairs the keyword field: first `lead` (most valuable candidates), then the words already in the field, then
  * `tail`. Words in the title/subtitle, filler, category and other-brand words, repeats and plural twins are dropped;
- * the rest is packed in order into 100 bytes (a comma is 1 byte).
+ * the rest is packed in order into 100 characters (commas count).
  */
 export function pack(fields: AppleFields, options: { lead?: string[]; tail?: string[]; avoid?: string[]; language?: string | null } = {}): Packed {
   const { lead = [], tail = [], avoid = [], language = null } = options;
@@ -303,7 +298,7 @@ export function pack(fields: AppleFields, options: { lead?: string[]; tail?: str
   const packed: string[] = [];
   let size = 0;
   for (const word of kept.keys()) {
-    const cost = bytes(word) + (packed.length === 0 ? 0 : 1);
+    const cost = chars(word) + (packed.length === 0 ? 0 : 1);
     if (size + cost <= 100) {
       packed.push(word);
       size += cost;
@@ -318,7 +313,7 @@ export function pack(fields: AppleFields, options: { lead?: string[]; tail?: str
     notes.push(`Removed from the keyword field (already in the title, subtitle or another indexed localization, or filler, category or brand words): ${droppedUnique.join(', ')}.`);
   }
   if (added.length) notes.push(`Added from your best tracked keywords: ${added.join(', ')}.`);
-  if (trimmedCount > 0) notes.push(`${trimmedCount} lower-ranked words did not fit in 100 bytes.`);
+  if (trimmedCount > 0) notes.push(`${trimmedCount} lower-ranked words did not fit in 100 characters.`);
 
-  return { keywords: packed.join(','), bytes: size, dropped: droppedUnique, added, notes };
+  return { keywords: packed.join(','), length: size, dropped: droppedUnique, added, notes };
 }

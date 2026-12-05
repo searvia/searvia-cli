@@ -18,7 +18,7 @@ export const audit: Command = {
   summary: 'Offline ASO audit of your metadata (no keys needed)',
   usage: 'searvia audit [--platform ios|android] [--locale ..] [--country US,TR] [--keywords ..] [--min-score 70] [--fix [--yes]]',
   description:
-    'Scores every localization 0–100 with the same rules as Searvia: App Store keyword field in UTF-8 bytes (100), title and subtitle 30 characters, the 160-character indexed pool, repetition across title/subtitle/keywords, filler words, singular/plural twins, other brands, category words, comma format and overlap between localizations indexed in the same storefront. Google Play: field limits and keyword density/stuffing. --fix rewrites keywords.txt (dropping wasted words and packing the 100 bytes).',
+    'Scores every localization 0–100 with the same rules as Searvia: App Store keyword field 100 characters, title and subtitle 30 characters, the 160-character indexed pool, repetition across title/subtitle/keywords, filler words, singular/plural twins, other brands, category words, comma format and overlap between localizations indexed in the same storefront. Google Play: field limits and keyword density/stuffing. --fix rewrites keywords.txt (dropping wasted words and packing the 100 characters).',
   options: [
     { name: 'platform', alias: 'p', type: 'string', value: '<ios|android|all>', description: 'Store to audit (default: every metadata folder found).' },
     { name: 'locale', alias: 'l', type: 'list', value: '<codes>', description: 'Only these locales.' },
